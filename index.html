@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Débitmètre Venturi</title>
+<meta name="claude:search" content="Simulation 3D interactive d'un débitmètre à effet Venturi imprimé en 3D, monté avec manchons, colliers et raccords de jardin sur un support en forme d'aqueduc romain. On règle le débit et on voit l'eau accélérer dans le col, la pression chuter et les deux capteurs lire la différence de pression. Vue en coupe, courbes de vitesse et de pression le long du tube.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071a2b);--ink:light-dark(#0d2233,#e6f0f8);--soft:light-dark(#4a6275,#9db4c6);--navy:#0b4f7c;--deep:#06263f;--aqua:#3fb6e8;--hot:#ff7a1a;--line:light-dark(#d5e2ec,#1d3a52);--card:light-dark(#f2f7fb,#0c2539);--hd:light-dark(#0b4f7c,#7fd0f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.5px}
+h2{font-size:clamp(28px,6vw,40px);color:var(--hd);margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+button{font:600 15px "Open Sans",sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--deep);color:#fff}
+.top{padding:20px 0 12px;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(40px,10vw,64px)}
+.top p{margin:6px 0 0;color:#a9cfe8;max-width:52ch}
+.mp{font:700 13px "Open Sans";color:#7fd0f5;border:2px solid #7fd0f5;border-radius:8px;padding:6px 10px;text-align:center;line-height:1.15}
+.stage{position:relative;height:min(68vh,620px);min-height:380px;border-radius:18px 18px 0 0;overflow:hidden;background:radial-gradient(110% 85% at 50% 25%,#1b5a85,#06263f 72%)}
+#c{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.lab{position:absolute;transform:translate(-50%,-100%);font:600 13px/1.25 "Open Sans";color:#fff;background:rgba(6,38,63,.88);border:1.5px solid #3fb6e8;border-radius:9px;padding:4px 9px;white-space:nowrap;pointer-events:none;text-align:center}
+.lab b{display:block;font-size:15px}
+.lab.c1{transform:translate(-92%,-100%)}.lab.c2{transform:translate(-8%,-100%);border-color:var(--hot)}
+@media(max-width:600px){.stage{height:58vh}.slow{display:none}.lab{font-size:12px}.lab b{font-size:13px}}.lab.c2 b{color:#ffb27a}
+.lab.io{background:none;border:0;font-weight:700;color:#d7ecfa;text-shadow:0 1px 4px #000}
+.bar3{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar3 button{background:rgba(6,38,63,.72);color:#fff;border:1px solid rgba(255,255,255,.28);padding:0 12px;min-height:40px}
+.bar3 button.on{background:#ff7a1a;border-color:#ff7a1a}
+.legend{position:absolute;right:10px;top:10px;font-size:13px;color:#d7ecfa;background:rgba(6,38,63,.75);padding:6px 10px;border-radius:8px}
+.legend i{display:inline-block;width:64px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--hot),#ffd27a,#3fb6e8,#1667c9);vertical-align:middle;margin:0 6px}
+.slow{position:absolute;left:10px;top:10px;font-size:13px;color:#a9cfe8}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Débitmètre Venturi</h1>
+    <p>Notre Venturi imprimé en 3D, monté sur son aqueduc. L'eau accélère dans le col, la pression y chute, et les deux capteurs mesurent cette chute pour retrouver le débit.</p>
+   </div>
+   <div class="mp">MESURES<br>PHYSIQUES</div>
+  </div>
+  <div class="stage" id="stage">
+   <canvas id="c" aria-label="Montage Venturi en 3D, glisser pour tourner"></canvas>
+   <div class="lab c1" id="l1"></div>
+   <div class="lab c2" id="l2"></div>
+   <div class="lab io" id="lin">Entrée d'eau →</div>
+   <div class="lab io" id="lout">→ Sortie</div>
+   <div class="slow" id="slow">Ralenti ×50 · glisser pour tourner</div>
+   <div class="legend">pression <i></i></div>
+   <div class="bar3">
+    <button data-v="photo" class="on">Face</button><button data-v="34">3/4</button><button data-v="top">Dessus</button>
+    <button id="cut">Coupe</button><button id="pause">Pause</button>
+    <button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.panel{background:var(--deep);padding-bottom:26px}
+.ctl{background:light-dark(#fff,#0a2236);border-radius:0 0 18px 18px;padding:16px 18px 18px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px 28px}
+@media(max-width:760px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.sl label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.sl output{font-weight:700;color:var(--hd)}
+.sl.main output{font:400 30px/1 Anton,Impact,sans-serif}
+.sl small{display:block;color:var(--soft);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--navy);margin:0}
+.geo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}
+.taps{display:flex;gap:8px;flex-wrap:wrap}
+.taps button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 14px}
+</style>
+<section class="panel">
+ <div class="wrap">
+  <div class="ctl">
+   <div>
+    <div class="sl main"><label for="q">Débit d'eau Q <output id="oq"></output></label><input id="q" type="range" min="0" max="25" step="0.1" value="10"><small>L/min · un robinet de jardin donne 10 à 20 L/min</small></div>
+    <div class="taps"><button data-q="0">Robinet fermé</button><button data-q="4">Filet d'eau</button><button data-q="12">Robinet ouvert</button><button data-q="22">À fond</button></div>
+   </div>
+   <div class="geo">
+    <div class="sl"><label for="d1">D₁ entrée <output id="od1"></output></label><input id="d1" type="range" min="12" max="20" step="0.5" value="16"><small>mm</small></div>
+    <div class="sl"><label for="d2">D₂ col <output id="od2"></output></label><input id="d2" type="range" min="5" max="17" step="0.5" value="8"><small>mm · β = <b id="ob"></b></small></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.res{padding-block:32px 8px}
+.big{font-family:Anton,Impact,sans-serif;font-size:clamp(32px,7.5vw,56px);line-height:1.08;color:var(--hd);margin:0 0 8px}
+.big em{font-style:normal;color:var(--hot)}
+.sub{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.kp div{background:var(--card);border-radius:14px;padding:12px 14px}
+.kp b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif;color:var(--hd)}
+.kp span{font-size:14px;color:var(--soft)}
+.kp .hot b{color:var(--hot)}
+</style>
+<section class="res wrap" aria-live="polite">
+ <h2>Ce que lisent les capteurs</h2>
+ <p class="big" id="head"></p>
+ <p class="sub" id="headsub"></p>
+ <div class="kp">
+  <div class="hot"><b id="kdp"></b><span>Δp = p₁ − p₂, différence lue par les deux capteurs</span></div>
+  <div><b id="kv1"></b><span>vitesse de l'eau à l'entrée, v₁</span></div>
+  <div class="hot"><b id="kv2"></b><span>vitesse dans le col, v₂</span></div>
+  <div><b id="kx"></b><span>l'eau va <b id="kx2" style="display:inline;font:inherit;color:inherit"></b> fois plus vite dans le col</span></div>
+ </div>
+</section>
+
+<style>
+.along{padding-block:30px}
+#ch{width:100%;height:400px;display:block}
+.cap{font-size:14px;color:var(--soft);margin:6px 0 0}
+</style>
+<section class="along wrap">
+ <h2>Le long du tube</h2>
+ <p class="sub">Même échelle que le Venturi au-dessus : la vitesse monte dans le convergent, la pression chute d'autant, puis remonte dans le divergent.</p>
+ <svg id="ch" role="img" aria-label="Vitesse et pression le long du Venturi"></svg>
+ <p class="cap">Pression relative à l'entrée. Dans le divergent, on compte une perte de charge d'environ 15 % de Δp, une valeur typique et approchée.</p>
+</section>
+
+<style>
+.th{background:var(--card);padding-block:32px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.st{background:var(--bg);border-radius:16px;padding:16px 18px;border-top:5px solid var(--navy)}
+.st:nth-child(2){border-color:var(--aqua)}.st:nth-child(3){border-color:var(--hot)}
+.st h3{margin:0 0 6px;font-size:18px}
+.st p{margin:0;color:var(--soft);font-size:15px}
+.f{font:20px/1.7 "Cambria Math","STIX Two Math","Times New Roman",serif;color:var(--ink);margin:8px 0;white-space:nowrap;overflow-x:auto}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+</style>
+<section class="th">
+ <div class="wrap">
+  <h2>Comment ça marche</h2>
+  <div class="steps">
+   <div class="st"><h3>1. Le col accélère l'eau</h3><div class="f">Q = S₁·v₁ = S₂·v₂</div><p>Le même débit passe partout. Là où la section est plus petite, l'eau doit aller plus vite.</p></div>
+   <div class="st"><h3>2. La vitesse fait chuter la pression</h3><div class="f">p₁ + ½ρv₁² = p₂ + ½ρv₂²</div><p>C'est le théorème de Bernoulli : ce que l'eau gagne en vitesse, elle le perd en pression statique.</p></div>
+   <div class="st"><h3>3. Les capteurs donnent le débit</h3><div class="f">Q = S₂·√<span class="fr"><span>2Δp</span><span>ρ(1 − β⁴)</span></span></div><p>Deux capteurs MS5803-14BA, étanches et en I²C, lisent p₁ à l'entrée et p₂ au col. De Δp, on tire Q.</p></div>
+  </div>
+ </div>
+</section>
+
+<style>
+footer{background:var(--deep);color:#a9cfe8;padding-block:22px;font-size:14px}
+footer b{color:#fff}
+</style>
+<footer><div class="wrap"><b>BUT Mesures Physiques</b> · IUT de Reims-Châlons-Charleville · Venturi imprimé en résine sur Formlabs Form 3B, capteurs MS5803-14BA, support aqueduc imprimé en PLA</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RHO=998, LOSS=.15, SLOW=50;
+const fr=(x,d=1)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const S={q:10,d1:16,d2:8,cut:false,pause:false};
+const T3=THREE, PI=Math.PI;
+
+/* ---------- profile (cm) ---------- */
+let P;
+function makeProfile(d1,d2){
+  const r1=d1/20,r2=d2/20,wall=.25;
+  const Lc=(r1-r2)/Math.tan(10.5*PI/180), Lt=Math.max(.6,d2/10), Ld=(r1-r2)/Math.tan(6*PI/180);
+  const inl=4.5,out=2.5,len=inl+Lc+Lt+Ld+out, a=-len/2;
+  const c0=a+inl,c1=c0+Lc,t1=c1+Lt,e1=t1+Ld;
+  const r=x=>x<c0?r1:x<c1?r1-(r1-r2)*(x-c0)/Lc:x<t1?r2:x<e1?r2+(r1-r2)*(x-t1)/Ld:r1;
+  return {r1,r2,wall,r,a,b:-a,c0,c1,t1,e1,tap1:c0-2.2,tap2:(c1+t1)/2,hid:2.5};
+}
+function flow(x,q){ // returns v (m/s) and p relative to p1 (Pa)
+  const Q=q/60000,A=r=>PI*(r/100)**2,v1=Q/A(P.r1),v=Q/A(P.r(x)),v2=Q/A(P.r2);
+  const dp=RHO/2*(v2*v2-v1*v1);
+  let p=-RHO/2*(v*v-v1*v1);
+  if(x>P.t1){const f=Math.min(1,(x-P.t1)/(P.e1-P.t1));p-=LOSS*dp*f;}
+  return {v,p,dp,v1,v2};
+}
+
+/* ---------- renderer ---------- */
+const cv=$('c'),stage=$('stage');
+const R=new T3.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
+const scene=new T3.Scene(),cam=new T3.PerspectiveCamera(34,1,.5,500);
+scene.add(new T3.HemisphereLight(0xe6f4ff,0x22405a,.75));
+const sun=new T3.DirectionalLight(0xffffff,.95);sun.position.set(10,30,18);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:80});sun.shadow.bias=-.0008;scene.add(sun);
+const rim=new T3.DirectionalLight(0x9fdcff,.45);rim.position.set(-14,10,-16);scene.add(rim);
+
+const std=(c,o={})=>new T3.MeshStandardMaterial(Object.assign({color:c},o));
+const M={
+ pla:std(0x3d9de2,{roughness:.62}),
+ shell:std(0xeaf6ff,{transparent:true,opacity:.42,roughness:.25,side:T3.DoubleSide,depthWrite:false}),
+ water:std(0x4cc0ff,{transparent:true,opacity:.12,roughness:.1,depthWrite:false,side:T3.DoubleSide}),
+ rubber:std(0x1c1e21,{roughness:.9}),
+ steel:std(0xcfd6dc,{metalness:.9,roughness:.28,side:T3.DoubleSide}),
+ brass:std(0xd6a347,{metalness:.85,roughness:.3}),
+ black:std(0x121314,{roughness:.5}),
+ hose:std(0x2f86d6,{roughness:.45}),
+ grey:std(0x5c6670,{roughness:.6}),
+ orange:std(0xff7a1a,{roughness:.5}),
+ chip:std(0xf2f2f2,{roughness:.4}),
+ resin:std(0xffffff,{transparent:true,opacity:.35,roughness:.08,depthWrite:false}),
+ red:std(0xe02424,{roughness:.5}),
+ res:std(0xd9c7a0,{roughness:.6}),
+ gold:std(0xe6c35c,{metalness:.8,roughness:.3})
+};
+const box=(w,h,d,m,x=0,y=0,z=0,g)=>{const o=new T3.Mesh(new T3.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;(g||scene).add(o);return o};
+const cyl=(r,h,m,seg=32,open=false)=>{const o=new T3.Mesh(new T3.CylinderGeometry(r,r,h,seg,1,open),m);o.castShadow=true;return o};
+const lathe=(pts,m,ps=0,pl=2*PI,seg=64)=>{const o=new T3.Mesh(new T3.LatheGeometry(pts.map(p=>new T3.Vector2(p[0],p[1])),seg,ps,pl),m);o.rotation.z=-PI/2;return o};
+const tube=(pts,r,m,seg=64)=>{const o=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts.map(p=>new T3.Vector3(...p))),seg,r,10,false),m);o.castShadow=true;return o};
+
+/* ---------- table ---------- */
+{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ const g=x.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'rgba(240,244,247,1)');g.addColorStop(.6,'rgba(232,238,243,.95)');g.addColorStop(1,'rgba(232,238,243,0)');x.fillStyle=g;x.fillRect(0,0,256,256);
+ const t=new T3.Mesh(new T3.CircleGeometry(40,64),new T3.MeshStandardMaterial({map:new T3.CanvasTexture(c),transparent:true,roughness:.9}));
+ t.rotation.x=-PI/2;t.receiveShadow=true;scene.add(t);}
+
+/* ---------- aqueduct (cm, like the print) ---------- */
+const AQ=new T3.Group();scene.add(AQ);
+{
+ const WL=25.4,DL=3.6,HL=7,pw=[2.2,2,2,2.2],aw=(WL-8.4)/3,spring=3.9;
+ // lower tier with 3 arches
+ const s=new T3.Shape();let x=-WL/2;s.moveTo(x,0);const piers=[];
+ for(let i=0;i<4;i++){piers.push([x,x+pw[i]]);x+=pw[i];if(i<3){s.lineTo(x,0);s.lineTo(x,spring);s.absarc(x+aw/2,spring,aw/2,PI,0,true);x+=aw;s.lineTo(x,0);}}
+ s.lineTo(WL/2,0);s.lineTo(WL/2,HL);s.lineTo(-WL/2,HL);s.lineTo(-WL/2,0);
+ const g=new T3.ExtrudeGeometry(s,{depth:DL,bevelEnabled:false,curveSegments:28});g.translate(0,0,-DL/2);
+ const lo=new T3.Mesh(g,M.pla);lo.castShadow=lo.receiveShadow=true;AQ.add(lo);
+ for(const [a,b] of piers){const c=(a+b)/2,w=b-a;
+   box(w+.45,.3,DL+.5,M.pla,c,spring-.15,0,AQ);box(w+.2,.25,DL+.25,M.pla,c,spring-.42,0,AQ);
+   box(w+.5,1,DL+.6,M.pla,c,.5,0,AQ);box(w+.25,.22,DL+.35,M.pla,c,1.11,0,AQ);}
+ // cornice
+ box(27.6,.25,4.5,M.pla,0,HL+.125,0,AQ);box(27.2,.25,4.2,M.pla,0,HL+.375,0,AQ);
+ // upper tier: front wall with 5 arched openings, back wall, floor, top, dividers
+ const y0=HL+.5,W=27,DU=4,HF=6.6,HB=5.6,n=5,pitch=W/n,hw=3.7,hb=.9,hh=4.6;
+ const wall=(h,z)=>{const s=new T3.Shape();s.moveTo(-W/2,0);s.lineTo(W/2,0);s.lineTo(W/2,h);s.lineTo(-W/2,h);s.lineTo(-W/2,0);
+   for(let i=0;i<n;i++){const cx=-W/2+pitch*(i+.5),p=new T3.Path();p.moveTo(cx-hw/2,hb);p.lineTo(cx+hw/2,hb);p.lineTo(cx+hw/2,hb+hh-hw/2);p.absarc(cx,hb+hh-hw/2,hw/2,0,PI,false);p.lineTo(cx-hw/2,hb);s.holes.push(p);}
+   const g=new T3.ExtrudeGeometry(s,{depth:.35,bevelEnabled:false,curveSegments:28});const m=new T3.Mesh(g,M.pla);m.position.set(0,y0,z);m.castShadow=m.receiveShadow=true;AQ.add(m);};
+ wall(HF,DU/2-.35);wall(HB,-DU/2);
+ box(W,.35,DU,M.pla,0,y0+.175,0,AQ);box(W,.3,DU-.1,M.pla,0,y0+HB-.15,-.05,AQ);
+ for(const sx of[-1,1])box(.35,HB,DU,M.pla,sx*(W/2-.175),y0+HB/2,0,AQ);
+ for(let i=1;i<n;i++)box(.3,HB-.35,DU-.7,M.pla,-W/2+pitch*i,y0+(HB-.35)/2+.175,0,AQ);
+ // raised rounded rim around each arch
+ for(let i=0;i<n;i++){const cx=-W/2+pitch*(i+.5),rr=hw/2+.2,top=hb+hh-hw/2,pts=[];
+   for(let k=0;k<=8;k++)pts.push([cx-rr,y0+hb+(top-hb)*k/8,DU/2+.06]);
+   for(let k=1;k<24;k++){const t=PI-PI*k/24;pts.push([cx+rr*Math.cos(t),y0+top+rr*Math.sin(t),DU/2+.06]);}
+   for(let k=0;k<=8;k++)pts.push([cx+rr,y0+top-(top-hb)*k/8,DU/2+.06]);
+   AQ.add(tube(pts,.17,M.pla,90));}
+}
+const TUBE_Y=7.5+5.6+1.9; // rests on the upper tier
+
+/* ---------- dynamic parts (depend on D1, D2) ---------- */
+let DYN=new T3.Group();scene.add(DYN);
+let shellM,waterM,tapPos=[],boardY=0,ends=[0,0];
+function rubberCoupling(s,cx,g){
+ const pts=[[1.15,-2.75],[1.9,-2.75],[2.02,-2.5],[1.86,-2.25],[1.86,-.35],[1.98,-.15],[1.98,.15],[1.86,.35],[1.86,2.25],[2.02,2.5],[1.9,2.75],[1.15,2.75]];
+ const m=lathe(pts,M.rubber);m.position.set(cx,TUBE_Y,0);m.castShadow=true;g.add(m);
+ for(const o of[-1.3,1.3]){
+   const band=cyl(1.93,.9,M.steel,48,true);band.rotation.z=PI/2;band.position.set(cx+o,TUBE_Y,0);g.add(band);
+   const hs=box(.95,.55,.9,M.steel,cx+o,TUBE_Y+2.05,0,g);
+   if(o*s>0){ // wing handle on the outer clamp, like the photo
+     const stem=cyl(.13,.9,M.steel,12);stem.position.set(cx+o,TUBE_Y+2.6,0);g.add(stem);
+     const lev=box(.42,2.3,.28,M.black,0,0,0,g);lev.geometry.translate(0,1.15,0);lev.position.set(cx+o,TUBE_Y+2.9,0);lev.rotation.z=-s*.42;
+     const tip=new T3.Mesh(new T3.SphereGeometry(.32,16,12),M.black);tip.scale.set(1,1.6,.7);tip.position.set(cx+o+s*.95,TUBE_Y+5.0,0);g.add(tip);
+   }
+ }
+}
+function brass(s,x0,g){ // male garden connector + collar, pointing outward
+ const pts=[[0,0],[.95,0],[.95,.45],[1.2,.45],[1.2,.95],[.78,.95],[.78,1.6],[.92,1.75],[.92,2.1],[.7,2.4],[.7,3.1],[.58,3.3],[0,3.3]];
+ const m=lathe(pts.map(p=>[p[0],p[1]]),M.brass);m.rotation.z=s>0?-PI/2:PI/2;m.position.set(x0,TUBE_Y,0);g.add(m);
+ const ring=new T3.Mesh(new T3.TorusGeometry(.74,.13,10,32),M.black);ring.rotation.y=PI/2;ring.position.set(x0+s*2.75,TUBE_Y,0);g.add(ring);
+ const sl=cyl(1.25,.5,M.steel);sl.rotation.z=PI/2;sl.position.set(x0-s*.25,TUBE_Y,0);g.add(sl);
+ return x0+s*3.3;
+}
+function hose(s,x0,g){ // grey/orange coupler + blue hose down to the table
+ const c=cyl(1.0,2.4,M.grey);c.rotation.z=PI/2;c.position.set(x0+s*.6,TUBE_Y,0);g.add(c);
+ const o=cyl(1.03,.35,M.orange);o.rotation.z=PI/2;o.position.set(x0+s*.2,TUBE_Y,0);g.add(o);
+ const e=x0+s*1.8;
+ g.add(tube([[e,TUBE_Y,0],[e+s*2.5,TUBE_Y,0],[e+s*5,TUBE_Y-3,1],[e+s*6,.8,4],[e+s*6.5,.75,10],[e+s*7,.75,18]],.68,M.hose,80));
+}
+function boardTex(len,dep){
+ const px=96,c=document.createElement('canvas');c.width=Math.round(len*px);c.height=Math.round(dep*px);const x=c.getContext('2d');
+ x.fillStyle='#2a4fbf';x.fillRect(0,0,c.width,c.height);const pit=.254*px;
+ for(let i=.6*px;i<c.width-.3*px;i+=pit)for(let j=.55*px;j<c.height-.2*px;j+=pit){x.fillStyle='#183690';x.beginPath();x.arc(i,j,4.2,0,7);x.fill();x.fillStyle='#0a1a4d';x.beginPath();x.arc(i,j,2.2,0,7);x.fill();}
+ x.fillStyle='#e8eefc';x.font='bold 15px sans-serif';x.textAlign='center';
+ for(let k=0,n=50;n>=10;k++,n-=5){const i=.6*px+k*5*pit;if(i>c.width-.4*px)break;x.fillText(n,i,c.height-.12*px);x.fillText(n,i,.32*px);}
+ const t=new T3.CanvasTexture(c);t.anisotropy=4;return t;
+}
+function build(){
+ scene.remove(DYN);DYN.traverse(o=>{if(o.geometry)o.geometry.dispose()});DYN=new T3.Group();scene.add(DYN);
+ P=makeProfile(S.d1,S.d2);const xa=P.a-P.hid,xb=P.b+P.hid,N=160;
+ const inn=[],out=[];for(let i=0;i<=N;i++){const x=xa+(xb-xa)*i/N;inn.push([P.r(x),x]);out.push([P.r(x)+P.wall,x]);}
+ const loop=[...inn,...out.reverse(),inn[0]];
+ const ps=S.cut?PI/2:0,pl=S.cut?PI:2*PI;
+ const sh=lathe(loop,M.shell,ps,pl,72);sh.position.y=TUBE_Y;DYN.add(sh);
+ const wa=lathe([[0,xa],...inn.map(p=>[p[0]-.02,p[1]]),[0,xb]],M.water,ps,pl,48);wa.position.y=TUBE_Y;DYN.add(wa);
+ M.shell.opacity=S.cut?.5:.42;
+ // couplings, brass, hoses
+ const cl=P.a-2.75,cr=P.b+2.75;rubberCoupling(-1,cl,DYN);rubberCoupling(1,cr,DYN);
+ const bl=brass(-1,cl-2.75,DYN),br=brass(1,cr+2.75,DYN);hose(-1,bl,DYN);hose(1,br,DYN);ends=[bl,br];
+ // taps, perfboard, sensors, electronics
+ const ro=P.r1+P.wall;boardY=TUBE_Y+ro+.45;
+ const bx0=P.tap1-1.4,bx1=Math.min(P.b+.6,P.tap2+4.4),bl2=bx1-bx0,bd=2.8;
+ const mats=[M.pla,M.pla,new T3.MeshStandardMaterial({map:boardTex(bl2,bd),roughness:.7}),M.pla,M.pla,M.pla].map((m,i)=>i===2?m:std(0x1d3f9e,{roughness:.7}));
+ const B=new T3.Mesh(new T3.BoxGeometry(bl2,.16,bd),mats);B.position.set((bx0+bx1)/2,boardY,0);B.castShadow=true;DYN.add(B);
+ tapPos=[];
+ for(const tx of[P.tap1,P.tap2]){
+   const r0=P.r(tx)+P.wall,h=boardY-TUBE_Y-r0+.1;
+   const st=cyl(.42,h,M.shell,20);st.position.set(tx,TUBE_Y+r0+h/2-.05,0);DYN.add(st);
+   const dome=new T3.Mesh(new T3.SphereGeometry(.72,28,14,0,2*PI,0,PI/2),M.resin);dome.scale.y=.55;dome.position.set(tx,boardY+.08,0);DYN.add(dome);
+   const ring=new T3.Mesh(new T3.TorusGeometry(.62,.06,8,32),M.steel);ring.rotation.x=PI/2;ring.position.set(tx,boardY+.1,0);DYN.add(ring);
+   box(.5,.16,.5,M.chip,tx,boardY+.17,0,DYN);const gel=cyl(.17,.08,M.black,16);gel.position.set(tx,boardY+.28,0);DYN.add(gel);
+   tapPos.push(new T3.Vector3(tx,boardY+1.9,0));
+ }
+ // two female headers, resistors, wires
+ const hx=[P.tap1+(P.tap2-P.tap1)*.38,P.tap1+(P.tap2-P.tap1)*.72];
+ for(const x of hx){box(.28,1.15,.56,M.black,x,boardY+.65,-.5,DYN);for(let k=0;k<4;k++)box(.06,.12,.06,M.gold,x,boardY+1.27,-.72+k*.15,DYN);}
+ for(const [x,z] of[[P.tap1+1.2,.85],[hx[1]+.9,.9],[P.tap2+1.5,-.7]]){const r=cyl(.1,.6,M.res,12);r.rotation.z=PI/2;r.position.set(x,boardY+.2,z);DYN.add(r);}
+ const W=(a,b,h,c,rad=.045)=>DYN.add(tube([[a[0],boardY+.15,a[1]],[(a[0]+b[0])/2,boardY+h,(a[1]+b[1])/2],[b[0],boardY+.15,b[1]]],rad,std(c,{roughness:.5}),32));
+ W([hx[0],-.3],[P.tap1+.4,.1],1.7,0xe02424,.06);W([hx[1],-.3],[P.tap2-.4,.1],1.5,0xe02424,.06);W([hx[0],-.6],[hx[1],-.6],1.2,0xe02424,.06);
+ W([P.tap1,.3],[hx[0]-.2,.6],2.4,0x26a65b);W([P.tap2,.3],[hx[1]+.1,.6],2.2,0xd6a020);W([P.tap1-.3,.2],[hx[1]-.4,.8],2.9,0xe07a24);
+ for(const [c,dz] of[[0xe02424,0],[0x26a65b,.15],[0x222222,.3]])DYN.add(tube([[hx[1],boardY+1.3,-.6+dz],[hx[1]+1.5,boardY+4,-1.5+dz],[hx[1]+4,boardY+6.5,-4+dz],[hx[1]+7,boardY+7,-9]],.035,std(c),40));
+ initParticles();
+}
+
+/* ---------- particles ---------- */
+const NP=1300,pg=new T3.BufferGeometry(),pos=new Float32Array(NP*3),col=new Float32Array(NP*3),pa=new Float32Array(NP*3);
+pg.setAttribute('position',new T3.BufferAttribute(pos,3));pg.setAttribute('color',new T3.BufferAttribute(col,3));
+const dot=document.createElement('canvas');dot.width=dot.height=32;{const x=dot.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.45,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);}
+const PM=new T3.PointsMaterial({size:.38,map:new T3.CanvasTexture(dot),vertexColors:true,transparent:true,depthWrite:false});
+const pts=new T3.Points(pg,PM);pts.frustumCulled=false;pts.renderOrder=10;scene.add(pts);
+function initParticles(){for(let i=0;i<NP;i++){pa[i*3]=P.a-P.hid+Math.random()*(P.b-P.a+2*P.hid);pa[i*3+1]=Math.random()*2*PI;pa[i*3+2]=Math.sqrt(Math.random())*.9;}}
+const C=[new T3.Color(0xff7a1a),new T3.Color(0xffd27a),new T3.Color(0x3fb6e8),new T3.Color(0x1667c9)],tc=new T3.Color();
+const pcol=t=>{t=Math.max(0,Math.min(.999,t))*3;const i=Math.floor(t);return tc.copy(C[i]).lerp(C[i+1],t-i)};
+function stepParticles(dt){
+ const f0=flow(P.a,S.q),dp=f0.dp||1,xa=P.a-P.hid,xb=P.b+P.hid;
+ for(let i=0;i<NP;i++){
+   let x=pa[i*3];const f=pa[i*3+2],fl=flow(x,S.q);
+   if(!S.pause)x+=fl.v*100/SLOW*dt*(1.15-.3*f*f);
+   if(x>xb){x=xa+Math.random()*.4;pa[i*3+1]=Math.random()*2*PI;}
+   pa[i*3]=x;const rr=P.r(x)*f,th=pa[i*3+1];
+   let y=rr*Math.cos(th),z=rr*Math.sin(th);if(S.cut&&z>0)z=-z;
+   pos[i*3]=x;pos[i*3+1]=TUBE_Y+y;pos[i*3+2]=z;
+   pcol(S.q>0?1+flow(x,S.q).p/dp:1);col[i*3]=tc.r;col[i*3+1]=tc.g;col[i*3+2]=tc.b;
+ }
+ pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
+}
+
+/* ---------- camera ---------- */
+const views={photo:{yaw:0,pitch:.48},'34':{yaw:.62,pitch:.34},top:{yaw:0,pitch:1.3}};
+const V={yaw:0,pitch:.48,zoom:1},goal={...V};let auto=false,drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:goal.yaw,pitch:goal.pitch,m:e.pointerType==='mouse'};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;goal.yaw=drag.yaw-(e.clientX-drag.x)*.008;if(drag.m)goal.pitch=Math.max(-.1,Math.min(1.4,drag.pitch+(e.clientY-drag.y)*.006));setView(null)});
+const up=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();goal.zoom=Math.max(.45,Math.min(1.8,goal.zoom*(1+e.deltaY*.001)))},{passive:false});
+function setView(k){document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));if(k)Object.assign(goal,views[k]);}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('zin').onclick=()=>goal.zoom=Math.max(.45,goal.zoom*.8);$('zout').onclick=()=>goal.zoom=Math.min(1.8,goal.zoom*1.25);
+$('cut').onclick=()=>{S.cut=!S.cut;$('cut').classList.toggle('on',S.cut);build();};
+$('pause').onclick=()=>{S.pause=!S.pause;$('pause').classList.toggle('on',S.pause);$('pause').textContent=S.pause?'Lecture':'Pause'};
+function fitDist(){const a=cam.aspect,tv=Math.tan(cam.fov*PI/360),th=tv*a;return Math.max((a<1?15.5:20)/th,12/tv);}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);
+
+const L1=$('l1'),L2=$('l2'),LI=$('lin'),LO=$('lout'),pv=new T3.Vector3();
+function place(el,v,dy=0){pv.copy(v).project(cam);const x=(pv.x+1)/2*stage.clientWidth,y=(1-pv.y)/2*stage.clientHeight+dy;
+ el.style.left=x+'px';el.style.top=y+'px';el.style.visibility=pv.z<1&&x>20&&x<stage.clientWidth-20?'visible':'hidden';}
+
+let visible=true;new IntersectionObserver(es=>visible=es[0].isIntersecting).observe(stage);
+let last=performance.now();
+function frame(t){
+ const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(visible){
+   for(const k in V)V[k]+=(goal[k]-V[k])*Math.min(1,dt*6);
+   const d=fitDist()*V.zoom,ty=8.6+(TUBE_Y-8.6)*Math.max(0,Math.min(1,(1-V.zoom)/.45));
+   cam.position.set(Math.sin(V.yaw)*Math.cos(V.pitch)*d,ty+Math.sin(V.pitch)*d,Math.cos(V.yaw)*Math.cos(V.pitch)*d);cam.lookAt(0,ty,0);
+   stepParticles(dt);R.render(scene,cam);
+   place(L1,tapPos[0]);place(L2,tapPos[1]);
+   place(LI,new T3.Vector3(ends[0]-3,TUBE_Y+1.4,0));place(LO,new T3.Vector3(ends[1]+3,TUBE_Y+1.4,0));
+ }
+ requestAnimationFrame(frame);
+}
+
+/* ---------- UI ---------- */
+function sync(rebuild){
+ S.q=+$('q').value;S.d1=+$('d1').value;$('d2').max=S.d1-3;if(+$('d2').value>S.d1-3)$('d2').value=S.d1-3;S.d2=+$('d2').value;
+ if(rebuild)build();
+ const f=flow(P.a,S.q),dpm=f.dp/100,b=S.d2/S.d1;
+ $('oq').textContent=fr(S.q)+' L/min';$('od1').textContent=fr(S.d1)+' mm';$('od2').textContent=fr(S.d2)+' mm';$('ob').textContent=fr(b,2);
+ $('head').innerHTML=S.q>0?'Δp = <em>'+fr(dpm,dpm<10?2:1)+' mbar</em> ⇒ Q = '+fr(S.q)+' L/min':'Robinet fermé : Δp = 0, pas de débit';
+ $('headsub').textContent=S.q>0?'Les capteurs lisent une chute de '+fr(dpm,1)+' mbar entre l\'entrée et le col, soit '+fr(f.dp/9810*100,1)+' cm de colonne d\'eau. La formule de Bernoulli transforme cette chute en débit.':'Sans écoulement, les deux capteurs lisent la même pression.';
+ $('kdp').textContent=fr(dpm,dpm<10?2:1)+' mbar';$('kv1').textContent=fr(f.v1,2)+' m/s';$('kv2').textContent=fr(f.v2,2)+' m/s';
+ const k=(S.d1/S.d2)**2;$('kx').textContent='× '+fr(k,1);$('kx2').textContent=fr(k,1);
+ L1.innerHTML='Capteur 1 · entrée<b>p₁</b>';L2.innerHTML='Capteur 2 · col<b>p₂ = p₁ − '+fr(dpm,1)+' mbar</b>';
+ draw();
+}
+['q','d1','d2'].forEach(k=>$(k).addEventListener('input',()=>sync(k!=='q')));
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;sync(false)});
+
+/* ---------- chart along the tube ---------- */
+const svg=$('ch');
+function draw(){
+ if(!P)return;const w=svg.clientWidth||600,h=svg.clientHeight||400,L=54,Rr=14;
+ const xa=P.a,xb=P.b,X=x=>L+(x-xa)/(xb-xa)*(w-L-Rr);
+ const vt=12,vh=110,pt=vt+vh+30+70,ph=h-pt-40; // silhouette band 0..? we place silhouette between
+ const sy=vt+vh+18,sc=34/(P.r1*2+P.wall*2);
+ const N=160,xs=[...Array(N+1)].map((_,i)=>xa+(xb-xa)*i/N),fl=xs.map(x=>flow(x,S.q));
+ const vmax=Math.max(.5,...fl.map(f=>f.v))*1.1,pmin=Math.min(-1,...fl.map(f=>f.p/100))*1.1;
+ const Yv=v=>vt+vh-(v/vmax)*vh,Yp=p=>pt+(p/100/pmin)*ph;
+ const line=(fn)=>xs.map((x,i)=>(i?'L':'M')+X(x).toFixed(1)+' '+fn(fl[i]).toFixed(1)).join('');
+ const sil=(sg)=>xs.map((x,i)=>(i?'L':'M')+X(x).toFixed(1)+' '+(sy+35+sg*P.r(x)*sc).toFixed(1)).join('');
+ let g='';
+ const zones=[['Entrée',xa,P.c0],['Convergent',P.c0,P.c1],['Col',P.c1,P.t1],['Divergent',P.t1,P.e1],['Sortie',P.e1,xb]];
+ zones.forEach(([n,a,b],i)=>{g+=`<rect x="${X(a)}" y="${vt}" width="${X(b)-X(a)}" height="${h-vt-24}" fill="currentColor" opacity="${i%2?.05:0}"/>`;
+   if(X(b)-X(a)>38)g+=`<text x="${(X(a)+X(b))/2}" y="${h-6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".75">${n}</text>`;});
+ g+=`<path d="${sil(-1)} ${sil(1).replace('M','L')}" fill="none"/>`;
+ const top=xs.map(x=>[X(x),sy+35-P.r(x)*sc]),bot=xs.map(x=>[X(x),sy+35+P.r(x)*sc]).reverse();
+ g+=`<path d="M${top.map(p=>p.join(' ')).join('L')}L${bot.map(p=>p.join(' ')).join('L')}Z" fill="#3fb6e8" opacity=".35" stroke="#3fb6e8" stroke-width="2"/>`;
+ for(const [tx,c,n] of[[P.tap1,'#3fb6e8','1'],[P.tap2,'#ff7a1a','2']])g+=`<line x1="${X(tx)}" x2="${X(tx)}" y1="${vt}" y2="${h-24}" stroke="${c}" stroke-dasharray="4 4" stroke-width="1.5"/><circle cx="${X(tx)}" cy="${sy+35-P.r(tx)*sc-8}" r="9" fill="${c}"/><text x="${X(tx)}" y="${sy+35-P.r(tx)*sc-4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>`;
+ for(const v of[0,vmax/2,vmax])g+=`<text x="${L-8}" y="${Yv(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${fr(v,1)}</text>`;
+ g+=`<text x="${L}" y="${vt-0}" font-size="12" font-weight="700" fill="#3fb6e8" dy="-2">vitesse (m/s)</text>`;
+ g+=`<path d="${line(f=>Yv(f.v))}" fill="none" stroke="#3fb6e8" stroke-width="3"/>`;
+ for(const p of[0,pmin/2,pmin])g+=`<text x="${L-8}" y="${Yp(p*100)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${fr(p,0)}</text><line x1="${L}" x2="${w-Rr}" y1="${Yp(p*100)}" y2="${Yp(p*100)}" stroke="currentColor" opacity=".1"/>`;
+ g+=`<text x="${L}" y="${pt-6}" font-size="12" font-weight="700" fill="#ff7a1a">pression p − p₁ (mbar)</text>`;
+ g+=`<path d="${line(f=>Yp(f.p))}" fill="none" stroke="#ff7a1a" stroke-width="3"/>`;
+ const f2=flow(P.tap2,S.q);if(S.q>0)g+=`<text x="${X(P.tap2)+8}" y="${Yp(f2.p)+16}" font-size="13" font-weight="700" fill="#ff7a1a">Δp = ${fr(f2.dp/100,1)} mbar</text>`;
+ svg.innerHTML=g;svg.style.color=getComputedStyle(document.body).color;
+}
+new ResizeObserver(draw).observe(svg);
+
+sync(true);resize();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
